@@ -44,6 +44,8 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
 
         viewModel.getStockDetails(symbol)
 
+        viewModel.fetchTimeSeries(symbol, Constants.Companion.TimePeriod.ONE_WEEK)
+
         viewModel.stockDetails.observe(viewLifecycleOwner, { response ->
             when (response) {
                 is Resource.Success -> {
@@ -69,7 +71,7 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
                                 tvBetaValue.text = stockDetailsResponse.Beta
                                 tvDividendYieldValue.text = stockDetailsResponse.DividendYield.formatPercentage()
                                 tvProfitMarginValue.text = stockDetailsResponse.ProfitMargin.formatPercentage()
-                                
+
                                 val changePercent = args.stock.change_percentage.replace("%", "").toDoubleOrNull() ?: 0.0
                                 tvPriceChange.setTextColor(
                                     ContextCompat.getColor(requireContext(),
@@ -97,6 +99,7 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
         }
 
         setupChartButtons()
+
         viewModel.chartData.observe(viewLifecycleOwner) { entries ->
             Log.d(TAG, "Observing ${entries.size} entries")
             drawChart(entries)
@@ -157,36 +160,40 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
     }
 
     private fun setupChartButtons() = binding.run {
-        btn1W.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_DAY) }
-        btn1M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_WEEK) }
-        btn3M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_MONTH) }
-        btn6M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.THREE_MONTHS) }
-        btn1Y.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_YEAR) }
+        btn1W.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_WEEK)
+        }
+        btn1M.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_MONTH)
+        }
+        btn3M.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.THREE_MONTHS)
+        }
+        btn6M.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.SIX_MONTHS)
+        }
+        btn1Y.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_YEAR)
+        }
     }
 
     private fun drawChart(entries: List<Entry>) = binding.lineChart.apply {
-        // 1) Clear any old data
         clear()
         data?.clearValues()
 
-        // 2) Create your DataSet
-        val dataSet = LineDataSet(entries, "Price")
-            .apply {
-                mode = LineDataSet.Mode.CUBIC_BEZIER        // a smooth curve
-                lineWidth = 2f                             // make it a bit thicker
-                setDrawCircles(false)                      // hide point circles
-                setDrawValues(false)                       // hide value labels
-            }
+        val dataSet = LineDataSet(entries, "Price").apply {
+            mode = LineDataSet.Mode.CUBIC_BEZIER
+            lineWidth = 2f
+            setDrawCircles(false)
+            setDrawValues(false)
+        }
 
-        // 3) Set up axes & disable description
         xAxis.position = XAxis.XAxisPosition.BOTTOM
         axisRight.isEnabled = false
         description.isEnabled = false
 
-        // 4) Assign data & refresh
-        this.data = LineData(dataSet)
+        data = LineData(dataSet)
         animateX(500)
         invalidate()
     }
-
 }
