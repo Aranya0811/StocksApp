@@ -147,6 +147,7 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
         dialogBinding = DialogAddToWatchlistBinding.inflate(layoutInflater)
         bottomSheetDialog = BottomSheetDialog(requireContext()).apply {
             setContentView(dialogBinding.root)
+            (dialogBinding.root.parent as View).setBackgroundResource(R.drawable.bottom_dialog_background)
         }
 
         dialogBinding.rvExistingWatchlists.apply {
@@ -154,10 +155,44 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
             layoutManager = LinearLayoutManager(requireContext())
         }
 
-        viewModel.watchlists.observe(viewLifecycleOwner) {
-            checkboxAdapter.differ.submitList(it)
+        viewModel.watchlists.observe(viewLifecycleOwner) { lists ->
+            checkboxAdapter.differ.submitList(lists)
+        }
+
+        dialogBinding.btnAddWatchlist.setOnClickListener {
+            val name = dialogBinding.etNewWatchlistName.text.toString().trim()
+            if (name.isNotEmpty()) {
+                viewModel.saveWatchlist(name)
+                dialogBinding.etNewWatchlistName.text?.clear()
+            } else {
+                Toast.makeText(requireContext(), "Please enter a name", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        val selectedLists = mutableSetOf<String>()
+
+        checkboxAdapter.setOnItemClickListener { watchlist ->
+            if (selectedLists.contains(watchlist.watchlistName)) {
+                selectedLists.remove(watchlist.watchlistName)
+            } else {
+                selectedLists.add(watchlist.watchlistName)
+            }
         }
 
         bottomSheetDialog.show()
+
+        dialogBinding.btnAddStock.setOnClickListener {
+            if (selectedLists.isEmpty()) {
+                Toast.makeText(requireContext(),
+                    "Select at least one watchlist",
+                    Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            viewModel.saveStockIntoWatchlists(args.stock, selectedLists.toList())
+            Toast.makeText(requireContext(),
+                "${args.stock.ticker} added to ${selectedLists.joinToString()}",
+                Toast.LENGTH_SHORT).show()
+            bottomSheetDialog.dismiss()
+        }
     }
 }
