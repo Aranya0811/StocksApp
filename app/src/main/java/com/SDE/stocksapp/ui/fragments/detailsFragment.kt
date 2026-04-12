@@ -23,12 +23,13 @@ import com.SDE.stocksapp.util.Constants
 import com.SDE.stocksapp.util.Resource
 import com.SDE.stocksapp.util.formatPercentage
 import com.SDE.stocksapp.util.formatPrice
+import com.SDE.stocksapp.ui.fragments.DetailsFragmentArgs
 
-class detailsFragment : Fragment(R.layout.fragment_details) {
+class DetailsFragment : Fragment(R.layout.fragment_details) {
 
     lateinit var binding : FragmentDetailsBinding
     lateinit var viewModel : StockViewModel
-    val args : detailsFragmentArgs by navArgs()
+    val args : DetailsFragmentArgs by navArgs()
 
     private lateinit var bottomSheetDialog: BottomSheetDialog
     private lateinit var dialogBinding: DialogAddToWatchlistBinding
@@ -58,8 +59,61 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
                                 tvPriceChange.text = args.stock.change_percentage.formatPercentage()
                                 tvAboutTitle.text = "About ${stockDetailsResponse.Name}"
                                 tvAboutDescription.text = stockDetailsResponse.Description
+
                                 tvIndustryTag.text = stockDetailsResponse.Industry
                                 tvSectorTag.text = stockDetailsResponse.Sector
+
+                                if (stockDetailsResponse.Industry.isNullOrEmpty() && stockDetailsResponse.Sector.isNullOrEmpty()){
+                                    llTags.visibility = View.GONE
+                                    tvIndustryTag.visibility = View.GONE
+                                    tvSectorTag.visibility = View.GONE
+                                }
+                                else if (!stockDetailsResponse.Industry.isNullOrEmpty() && !stockDetailsResponse.Sector.isNullOrEmpty()){
+                                    if (stockDetailsResponse.Industry.lowercase().trim() == "none" && stockDetailsResponse.Sector.lowercase().trim() == "none"){
+                                        llTags.visibility = View.GONE
+                                        tvIndustryTag.visibility = View.GONE
+                                        tvSectorTag.visibility = View.GONE
+                                    }
+                                    else if (stockDetailsResponse.Industry.lowercase().trim() == "none"){
+                                        llTags.visibility = View.VISIBLE
+                                        tvIndustryTag.visibility = View.GONE
+                                        tvSectorTag.visibility = View.VISIBLE
+                                    }
+                                    else if (stockDetailsResponse.Sector.lowercase().trim() == "none"){
+                                        llTags.visibility = View.VISIBLE
+                                        tvIndustryTag.visibility = View.VISIBLE
+                                        tvSectorTag.visibility = View.GONE
+                                    }
+                                    else {
+                                        llTags.visibility = View.VISIBLE
+                                        tvIndustryTag.visibility = View.VISIBLE
+                                        tvSectorTag.visibility = View.VISIBLE
+                                    }
+                                }
+                                else if(stockDetailsResponse.Industry.isNullOrEmpty()){
+                                    if (stockDetailsResponse.Sector.lowercase().trim() == "none"){
+                                        llTags.visibility = View.GONE
+                                        tvIndustryTag.visibility = View.GONE
+                                        tvSectorTag.visibility = View.GONE
+                                    }
+                                    else{
+                                        llTags.visibility = View.VISIBLE
+                                        tvIndustryTag.visibility = View.GONE
+                                        tvSectorTag.visibility = View.VISIBLE
+                                    }
+                                }
+                                else if (stockDetailsResponse.Sector.isNullOrEmpty()){
+                                    if (stockDetailsResponse.Industry.lowercase().trim() == "none"){
+                                        llTags.visibility = View.GONE
+                                        tvIndustryTag.visibility = View.GONE
+                                        tvSectorTag.visibility = View.GONE
+                                    }
+                                    else{
+                                        llTags.visibility = View.VISIBLE
+                                        tvIndustryTag.visibility = View.VISIBLE
+                                        tvSectorTag.visibility = View.GONE
+                                    }
+                                }
                                 tvLowPrice.text = stockDetailsResponse.`52WeekLow`.formatPrice()
                                 tvHighPrice.text = stockDetailsResponse.`52WeekHigh`.formatPrice()
                                 tvCurrentPriceStat.text = "Current Price"
@@ -195,4 +249,36 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
             bottomSheetDialog.dismiss()
         }
     }
+
+    private fun setupChartButtons() = binding.run {
+        btn1W.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_DAY) }
+        btn1M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_WEEK) }
+        btn3M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_MONTH) }
+        btn6M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.THREE_MONTHS) }
+        btn1Y.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_YEAR) }
+    }
+
+    private fun drawChart(entries: List<Entry>) = binding.lineChart.apply {
+        clear()
+        data?.clearValues()
+
+        val dataSet = LineDataSet(entries, "Price")
+            .apply {
+                mode = LineDataSet.Mode.CUBIC_BEZIER
+                lineWidth = 2f
+                setDrawCircles(false)
+                setDrawValues(false)
+            }
+
+        // 3) Set up axes & disable description
+        xAxis.position = XAxis.XAxisPosition.BOTTOM
+        axisRight.isEnabled = false
+        description.isEnabled = false
+
+        // 4) Assign data & refresh
+        this.data = LineData(dataSet)
+        animateX(500)
+        invalidate()
+    }
+
 }
