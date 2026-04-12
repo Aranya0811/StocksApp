@@ -152,7 +152,6 @@ class StockViewModel(
     fun deleteStockFromWatchlist(stock: Stock, watchlistName: String) = viewModelScope.launch {
         repository.deleteStockWatchlists(stock.ticker, watchlistName)
     }
-    // 🔧 UPDATED: crash-safe + supports default 1W load
     fun fetchTimeSeries(symbol: String, period: Constants.Companion.TimePeriod) = viewModelScope.launch {
         try {
             val resp = when (period) {
