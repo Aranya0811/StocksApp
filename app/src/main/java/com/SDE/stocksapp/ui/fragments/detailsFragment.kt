@@ -93,7 +93,7 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
         }
 
         setupChartButtons()
-        viewModel.fetchTimeSeries(symbol, Constants.Companion.TimePeriod.ONE_WEEK)
+        viewModel.fetchTimeSeries(symbol, Constants.Companion.TimePeriod.ONE_DAY)
         viewModel.chartData.observe(viewLifecycleOwner) { entries ->
 
             if (entries.isNullOrEmpty()) {
@@ -111,9 +111,6 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
         }
     }
     private fun setupChartButtons() = binding.run {
-        btn1W.setOnClickListener {
-            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_WEEK)
-        }
         btn1M.setOnClickListener {
             viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_MONTH)
         }

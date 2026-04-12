@@ -179,11 +179,6 @@
                     app:layout_constraintStart_toStartOf="parent">
 
                     <TextView
-                        android:id="@+id/btn1W"
-                        style="@style/TimePeriodButtonStyle"
-                        android:text="1W" />
-
-                    <TextView
                         android:id="@+id/btn1M"
                         style="@style/TimePeriodButtonStyle"
                         android:text="1M" />
