@@ -69,7 +69,7 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
                                 tvBetaValue.text = stockDetailsResponse.Beta
                                 tvDividendYieldValue.text = stockDetailsResponse.DividendYield.formatPercentage()
                                 tvProfitMarginValue.text = stockDetailsResponse.ProfitMargin.formatPercentage()
-                                
+
                                 val changePercent = args.stock.change_percentage.replace("%", "").toDoubleOrNull() ?: 0.0
                                 tvPriceChange.setTextColor(
                                     ContextCompat.getColor(requireContext(),
@@ -81,14 +81,10 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
                 }
 
                 is Resource.Error -> {
-                    response.message?.let { message ->
-                        Log.e(TAG, "An error occurred: $message")
-                    }
+                    Log.e(TAG, "Error: ${response.message}")
                 }
 
-                is Resource.Loading -> {
-                    Log.d(TAG, "Loading...")
-                }
+                is Resource.Loading -> {}
             }
         })
 
@@ -97,17 +93,60 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
         }
 
         setupChartButtons()
+        viewModel.fetchTimeSeries(symbol, Constants.Companion.TimePeriod.ONE_WEEK)
         viewModel.chartData.observe(viewLifecycleOwner) { entries ->
-            Log.d(TAG, "Observing ${entries.size} entries")
-            drawChart(entries)
+
+            if (entries.isNullOrEmpty()) {
+
+                binding.lineChart.visibility = View.GONE
+                binding.noDataLayout.visibility = View.VISIBLE
+
+            } else {
+
+                binding.lineChart.visibility = View.VISIBLE
+                binding.noDataLayout.visibility = View.GONE
+
+                drawChart(entries)
+            }
         }
+    }
+    private fun setupChartButtons() = binding.run {
+        btn1W.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_WEEK)
+        }
+        btn1M.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_MONTH)
+        }
+        btn3M.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.THREE_MONTHS)
+        }
+        btn6M.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.SIX_MONTHS)
+        }
+        btn1Y.setOnClickListener {
+            viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_YEAR)
+        }
+    }
+    private fun drawChart(entries: List<Entry>) = binding.lineChart.apply {
+        clear()
+        val dataSet = LineDataSet(entries, "Price").apply {
+            mode = LineDataSet.Mode.CUBIC_BEZIER
+            lineWidth = 2f
+            setDrawCircles(false)
+            setDrawValues(false)
+        }
+        xAxis.position = XAxis.XAxisPosition.BOTTOM
+        axisRight.isEnabled = false
+        description.isEnabled = false
+        data = LineData(dataSet)
+        animateX(500)
+        invalidate()
     }
 
     private fun showAddToWatchlistSheet() {
         dialogBinding = DialogAddToWatchlistBinding.inflate(layoutInflater)
         bottomSheetDialog = BottomSheetDialog(requireContext()).apply {
             setContentView(dialogBinding.root)
-            (dialogBinding.root.parent as View).setBackgroundResource(R.drawable.bottom_dialog_background)
         }
 
         dialogBinding.rvExistingWatchlists.apply {
@@ -115,78 +154,10 @@ class detailsFragment : Fragment(R.layout.fragment_details) {
             layoutManager = LinearLayoutManager(requireContext())
         }
 
-        viewModel.watchlists.observe(viewLifecycleOwner) { lists ->
-            checkboxAdapter.differ.submitList(lists)
-        }
-
-        dialogBinding.btnAddWatchlist.setOnClickListener {
-            val name = dialogBinding.etNewWatchlistName.text.toString().trim()
-            if (name.isNotEmpty()) {
-                viewModel.saveWatchlist(name)
-                dialogBinding.etNewWatchlistName.text?.clear()
-            } else {
-                Toast.makeText(requireContext(), "Please enter a name", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        val selectedLists = mutableSetOf<String>()
-
-        checkboxAdapter.setOnItemClickListener { watchlist ->
-            if (selectedLists.contains(watchlist.watchlistName)) {
-                selectedLists.remove(watchlist.watchlistName)
-            } else {
-                selectedLists.add(watchlist.watchlistName)
-            }
+        viewModel.watchlists.observe(viewLifecycleOwner) {
+            checkboxAdapter.differ.submitList(it)
         }
 
         bottomSheetDialog.show()
-
-        dialogBinding.btnAddStock.setOnClickListener {
-            if (selectedLists.isEmpty()) {
-                Toast.makeText(requireContext(),
-                    "Select at least one watchlist",
-                    Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            viewModel.saveStockIntoWatchlists(args.stock, selectedLists.toList())
-            Toast.makeText(requireContext(),
-                "${args.stock.ticker} added to ${selectedLists.joinToString()}",
-                Toast.LENGTH_SHORT).show()
-            bottomSheetDialog.dismiss()
-        }
     }
-
-    private fun setupChartButtons() = binding.run {
-        btn1W.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_DAY) }
-        btn1M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_WEEK) }
-        btn3M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_MONTH) }
-        btn6M.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.THREE_MONTHS) }
-        btn1Y.setOnClickListener { viewModel.fetchTimeSeries(args.stock.ticker, Constants.Companion.TimePeriod.ONE_YEAR) }
-    }
-
-    private fun drawChart(entries: List<Entry>) = binding.lineChart.apply {
-        // 1) Clear any old data
-        clear()
-        data?.clearValues()
-
-        // 2) Create your DataSet
-        val dataSet = LineDataSet(entries, "Price")
-            .apply {
-                mode = LineDataSet.Mode.CUBIC_BEZIER        // a smooth curve
-                lineWidth = 2f                             // make it a bit thicker
-                setDrawCircles(false)                      // hide point circles
-                setDrawValues(false)                       // hide value labels
-            }
-
-        // 3) Set up axes & disable description
-        xAxis.position = XAxis.XAxisPosition.BOTTOM
-        axisRight.isEnabled = false
-        description.isEnabled = false
-
-        // 4) Assign data & refresh
-        this.data = LineData(dataSet)
-        animateX(500)
-        invalidate()
-    }
-
 }

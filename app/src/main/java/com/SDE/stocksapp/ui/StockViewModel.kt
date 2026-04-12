@@ -152,42 +152,69 @@ class StockViewModel(
     fun deleteStockFromWatchlist(stock: Stock, watchlistName: String) = viewModelScope.launch {
         repository.deleteStockWatchlists(stock.ticker, watchlistName)
     }
-
+    // 🔧 UPDATED: crash-safe + supports default 1W load
     fun fetchTimeSeries(symbol: String, period: Constants.Companion.TimePeriod) = viewModelScope.launch {
-        val resp = when (period) {
-            Constants.Companion.TimePeriod.ONE_DAY -> repository.getIntraday(symbol)
-            Constants.Companion.TimePeriod.ONE_WEEK, Constants.Companion.TimePeriod.ONE_MONTH,
-            Constants.Companion.TimePeriod.THREE_MONTHS, Constants.Companion.TimePeriod.SIX_MONTHS -> repository.getDaily(symbol)
-            Constants.Companion.TimePeriod.ONE_YEAR -> repository.getWeekly(symbol)
-        }
-        if (resp.isSuccessful) {
-            val entries = when (val body = resp.body()) {
-                is IntradayResponse -> {
-                    body.timeSeries.entries
-                        .sortedBy { it.key }
-                        .mapIndexed { idx, (_, candle) ->
-                            Entry(idx.toFloat(), candle.close.toFloat())
-                        }
-                }
-                is DailyResponse -> {
-                    body.timeSeries.entries
-                        .sortedBy { it.key }
-                        .mapIndexed { idx, (_, candle) ->
-                            Entry(idx.toFloat(), candle.close.toFloat())
-                        }
-                }
-                is WeeklyResponse -> {
-                    body.timeSeries.entries
-                        .sortedBy { it.key }
-                        .mapIndexed { idx, (_, candle) ->
-                            Entry(idx.toFloat(), candle.close.toFloat())
-                        }
-                }
-                else -> emptyList()
+        try {
+            val resp = when (period) {
+                Constants.Companion.TimePeriod.ONE_DAY -> repository.getIntraday(symbol)
+                Constants.Companion.TimePeriod.ONE_WEEK,
+                Constants.Companion.TimePeriod.ONE_MONTH,
+                Constants.Companion.TimePeriod.THREE_MONTHS,
+                Constants.Companion.TimePeriod.SIX_MONTHS -> repository.getDaily(symbol)
+
+                Constants.Companion.TimePeriod.ONE_YEAR -> repository.getWeekly(symbol)
             }
-            _chartData.postValue(entries)
-        } else {
-            Log.e("VM", "TS error: ${resp.errorBody()?.string()}")
+            if (resp.isSuccessful) {
+
+                val body = resp.body()
+
+                if (body == null) {
+                    _chartData.postValue(emptyList())
+                    return@launch
+                }
+
+                val entries = when (body) {
+
+                    is IntradayResponse -> {
+                        val data = body.timeSeries
+
+                        if (data.isNullOrEmpty()) return@launch _chartData.postValue(emptyList())
+
+                        data.entries.sortedBy { it.key }
+                            .mapIndexed { idx, (_, candle) ->
+                                Entry(idx.toFloat(), candle.close.toFloat())
+                            }
+                    }
+
+                    is DailyResponse -> {
+                        val data = body.timeSeries
+
+                        if (data.isNullOrEmpty()) return@launch _chartData.postValue(emptyList())
+
+                        data.entries.sortedBy { it.key }
+                            .mapIndexed { idx, (_, candle) ->
+                                Entry(idx.toFloat(), candle.close.toFloat())
+                            }
+                    }
+                    is WeeklyResponse -> {
+                        val data = body.timeSeries
+
+                        if (data.isNullOrEmpty()) return@launch _chartData.postValue(emptyList())
+
+                        data.entries.sortedBy { it.key }
+                            .mapIndexed { idx, (_, candle) ->
+                                Entry(idx.toFloat(), candle.close.toFloat())
+                            }
+                    }
+                    else -> emptyList()
+                }
+                _chartData.postValue(entries)
+            } else {
+                _chartData.postValue(emptyList())
+            }
+
+        } catch (e: Exception) {
+            _chartData.postValue(emptyList())
         }
     }
 }

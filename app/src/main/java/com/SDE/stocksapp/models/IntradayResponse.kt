@@ -4,5 +4,5 @@ import com.google.gson.annotations.SerializedName
 
 data class IntradayResponse(
     @SerializedName("Time Series (5min)")
-    val timeSeries: Map<String, IntradayCandle>
+    val timeSeries: Map<String, IntradayCandle>? = null
 )

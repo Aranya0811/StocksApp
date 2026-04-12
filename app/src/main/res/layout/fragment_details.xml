@@ -138,6 +138,37 @@
                     app:layout_constraintTop_toTopOf="parent" />
 
                 <LinearLayout
+                    android:id="@+id/noDataLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="250dp"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="80dp"
+                        android:layout_height="80dp"
+                        android:src="@android:drawable/ic_dialog_info" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No chart available"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="10dp"
+                        android:textColor="?attr/colorOnBackground"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Try another time range"
+                        android:textSize="13sp"
+                        android:layout_marginTop="4dp"
+                        android:textColor="?attr/colorOnBackground"/>
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/llTimePeriods"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
